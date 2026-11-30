@@ -4,6 +4,8 @@
   "country": "US",
   "currency": "USD",
   "dataSource": "synthetic",
+  "generatedAt": "2026-11-22T10:15:00Z",
+  "stale": true,
   "universeSize": 20,
   "holdings": [
     {

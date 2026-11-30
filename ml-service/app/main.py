@@ -20,7 +20,11 @@ logger = logging.getLogger("app.request")
 def build_provider(settings: Settings) -> MarketDataProvider:
     if settings.market_data_provider == "synthetic":
         return SyntheticProvider()
-    return YahooProvider(workers=settings.fundamentals_workers)
+    return YahooProvider(
+        workers=settings.fundamentals_workers,
+        attempts=settings.provider_attempts,
+        retry_delay=settings.provider_retry_delay_seconds,
+    )
 
 
 def create_app(provider: MarketDataProvider | None = None) -> FastAPI:

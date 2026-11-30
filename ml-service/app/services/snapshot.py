@@ -1,10 +1,11 @@
 import logging
 import threading
-from dataclasses import dataclass
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 
 import pandas as pd
-from cachetools import TTLCache
 
 from app.config import Settings
 from app.data.providers import Fundamentals, MarketDataError, MarketDataProvider
@@ -28,6 +29,8 @@ class Snapshot:
     fundamentals: dict[str, Fundamentals]
     ml: MLResult | None
     frames: FactorFrames
+    generated_at: datetime
+    stale: bool = False
 
     @property
     def ml_active(self) -> bool:
@@ -35,14 +38,25 @@ class Snapshot:
 
 
 class SnapshotService:
-    """Builds and caches everything derived from market data for a universe."""
+    """Builds and caches everything derived from market data for a universe.
 
-    def __init__(self, provider: MarketDataProvider, settings: Settings) -> None:
+    Snapshots are refreshed after `snapshot_ttl_seconds`. If a refresh fails (for example Yahoo
+    is rate-limiting us) the last good snapshot is served, flagged `stale`, for up to
+    `max_stale_seconds`; failed refreshes are not retried more often than every
+    `refresh_cooldown_seconds`.
+    """
+
+    def __init__(
+        self,
+        provider: MarketDataProvider,
+        settings: Settings,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self._provider = provider
         self._settings = settings
-        self._cache: TTLCache[str, Snapshot] = TTLCache(
-            maxsize=8, ttl=settings.snapshot_ttl_seconds
-        )
+        self._clock = clock
+        self._entries: dict[str, tuple[Snapshot, float]] = {}
+        self._next_attempt: dict[str, float] = {}
         self._lock = threading.Lock()
 
     @property
@@ -51,14 +65,39 @@ class SnapshotService:
 
     def get(self, country: str) -> Snapshot:
         universe = get_universe(country)
+        key = universe.country
         with self._lock:
-            cached = self._cache.get(universe.country)
-            if cached is not None:
-                return cached
-            snapshot = self._build(universe)
-            self._cache[universe.country] = snapshot
+            now = self._clock()
+            entry = self._entries.get(key)
+            if entry is not None and now - entry[1] < self._settings.snapshot_ttl_seconds:
+                return entry[0]
+            if entry is not None and now < self._next_attempt.get(key, 0.0):
+                return self._stale_or_raise(key, entry, now, None)
+            try:
+                snapshot = self._build(universe)
+            except MarketDataError as exc:
+                self._next_attempt[key] = now + self._settings.refresh_cooldown_seconds
+                return self._stale_or_raise(key, entry, now, exc)
+            self._entries[key] = (snapshot, now)
+            self._next_attempt.pop(key, None)
             return snapshot
 
+    def _stale_or_raise(
+        self,
+        key: str,
+        entry: tuple[Snapshot, float] | None,
+        now: float,
+        error: MarketDataError | None,
+    ) -> Snapshot:
+        if entry is not None and now - entry[1] <= self._settings.max_stale_seconds:
+            logger.warning(
+                "serving stale %s snapshot (%.0fs old)%s",
+                key, now - entry[1], f": {error}" if error else "",
+            )
+            return replace(entry[0], stale=True)
+        if error is not None:
+            raise error
+        raise MarketDataError("Market data is unavailable and no recent snapshot exists")
     def _build(self, universe: Universe) -> Snapshot:
         logger.info("building snapshot for %s via %s", universe.country, self._provider.name)
         prices = clean_prices(
@@ -86,4 +125,5 @@ class SnapshotService:
             fundamentals=fundamentals,
             ml=ml,
             frames=frames,
+            generated_at=datetime.now(UTC),
         )

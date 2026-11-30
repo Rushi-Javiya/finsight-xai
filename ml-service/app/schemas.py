@@ -84,6 +84,8 @@ class PortfolioResponse(CamelModel):
     country: str
     currency: str
     data_source: str
+    generated_at: datetime = Field(description="When the underlying snapshot was built.")
+    stale: bool = Field(description="True when a refresh failed; last good snapshot is served.")
     universe_size: int
     holdings: list[Holding]
     metrics: PortfolioMetrics
@@ -105,6 +107,8 @@ class StockDetail(CamelModel):
     country: str
     currency: str
     data_source: str
+    generated_at: datetime = Field(description="When the underlying snapshot was built.")
+    stale: bool = Field(description="True when a refresh failed; last good snapshot is served.")
     universe_size: int
     ticker: str
     name: str

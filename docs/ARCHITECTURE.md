@@ -88,7 +88,7 @@ All reported return figures are **backward-looking**.
 | Concern | Approach |
 |---|---|
 | Latency | Per-market snapshot (prices, fundamentals, model) cached for one hour; first call ≈ 5–10 s |
-| Resilience | Backend timeouts, retry on refused connections, partial responses |
+| Resilience | Backend timeouts, retry on refused connections, partial responses; ML service retries Yahoo with backoff and serves the last good snapshot (flagged `stale`, max 24 h) when a refresh fails, with a 60 s cooldown between failed refreshes |
 | Observability | `X-Request-ID` correlation, access logs, Spring Actuator health/readiness |
 | Security | ML service private + API key; CORS allow-list; RFC 7807 errors without internals |
 | Reproducibility | Fixed random seeds; deterministic synthetic data provider for tests/CI |

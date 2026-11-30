@@ -49,7 +49,7 @@ class AdviceServiceTest {
     private static PortfolioRecommendation portfolio() {
         Holding holding = new Holding("NVDA", "NVIDIA", "Technology", 1, 0.7, 1.0, null, 100, 0.3, 0.4, -0.2,
                 List.of(), List.of(), "explanation", List.of());
-        return new PortfolioRecommendation(Instant.now(), RiskLevel.MEDIUM, "US", "USD", "synthetic", 20,
+        return new PortfolioRecommendation(Instant.now(), RiskLevel.MEDIUM, "US", "USD", "synthetic", Instant.now(), false, 20,
                 List.of(holding), new Metrics(0.05, 0.16, 0.07, -0.14, 1.8, 1.0, 0.04), Map.of(), null,
                 Map.of(), "m", "d");
     }

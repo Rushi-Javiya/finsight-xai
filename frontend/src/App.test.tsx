@@ -140,6 +140,30 @@ describe('App', () => {
     expect(screen.queryByText(/excluded from the score because it did not beat chance/)).not.toBeInTheDocument()
   })
 
+  it('flags stale market data and says how old it is', async () => {
+    const stale: AdviceResponse = {
+      ...adviceFixture,
+      portfolio: adviceFixture.portfolio && { ...adviceFixture.portfolio, stale: true },
+    }
+    mockApi({ advice: () => jsonResponse(stale) })
+    const user = userEvent.setup()
+    render(<App />)
+    await submitProfile(user)
+
+    expect(await screen.findByText('Stale data')).toBeInTheDocument()
+    expect(screen.getByText(/could not be refreshed/)).toBeInTheDocument()
+  })
+
+  it('does not flag fresh market data as stale', async () => {
+    mockApi()
+    const user = userEvent.setup()
+    render(<App />)
+    await submitProfile(user)
+
+    await screen.findByText('Portfolio metrics')
+    expect(screen.queryByText('Stale data')).not.toBeInTheDocument()
+  })
+
   it('sorts the holdings table when a column header is activated', async () => {
     mockApi()
     const user = userEvent.setup()

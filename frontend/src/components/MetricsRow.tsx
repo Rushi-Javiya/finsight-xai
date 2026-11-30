@@ -53,6 +53,11 @@ export function MetricsRow({ portfolio }: Props) {
               {portfolio.dataSource === 'yahoo' ? 'Data: Yahoo Finance' : `Data: ${portfolio.dataSource}`}
             </Badge>
           </li>
+          {portfolio.stale && (
+            <li>
+              <Badge tone="warning">Stale data</Badge>
+            </li>
+          )}
           <li>As of {formatDate(portfolio.asOf)}</li>
           <li>{portfolio.universeSize} stocks screened</li>
         </ul>
@@ -67,6 +72,12 @@ export function MetricsRow({ portfolio }: Props) {
           </div>
         ))}
       </dl>
+      {portfolio.stale && (
+        <p className="muted small" role="status">
+          Market data could not be refreshed, so this uses a snapshot from {formatDate(portfolio.generatedAt)}.
+          Figures may be out of date.
+        </p>
+      )}
       {portfolio.dataSource !== 'yahoo' && (
         <p className="muted small">
           Prices come from a synthetic data set rather than live market data, so figures are illustrative only.

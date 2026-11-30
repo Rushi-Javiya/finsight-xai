@@ -100,11 +100,18 @@ plain-English `explanation`.
 | `ML_MARKET_DATA_PROVIDER` | ml-service | `yahoo` | `yahoo` or `synthetic` |
 | `ML_API_KEY` | ml-service, backend | *(empty)* | Shared secret for `/v1/*` |
 | `ML_SNAPSHOT_TTL_SECONDS` | ml-service | `3600` | Market snapshot cache lifetime |
+| `ML_MAX_STALE_SECONDS` | ml-service | `86400` | How long a stale snapshot may be served if refreshing fails |
+| `ML_REFRESH_COOLDOWN_SECONDS` | ml-service | `60` | Minimum gap between failed refresh attempts |
+| `ML_PROVIDER_ATTEMPTS` | ml-service | `3` | Price download attempts (exponential backoff) |
 | `ML_RISK_FREE_RATE` | ml-service | `0.04` | Used in Sharpe ratio |
 | `ML_SERVICE_URL` | backend | `http://localhost:8000` | ML service location |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | backend | in-memory H2 | PostgreSQL in Docker; schema managed by Flyway |
 | `CORS_ALLOWED_ORIGINS` | backend | `http://localhost:3000,http://localhost:5173` | Browser origins |
 | `API_DOCS_ENABLED` | backend | `true` | Toggle Swagger UI |
+
+## Data sources
+
+Market data (prices, fundamentals, headlines) is read from Yahoo Finance through the open-source `yfinance` library. Yahoo offers no official public API, and its terms limit use to personal purposes, so treat this as suitable for learning, demos and personal use only. The service retries with backoff, and if Yahoo keeps failing it serves the last good snapshot flagged as stale (shown in the UI). Production use needs a licensed vendor: implement the `MarketDataProvider` protocol in `ml-service/app/data/providers.py` and select it in `build_provider`.
 
 ## Testing
 

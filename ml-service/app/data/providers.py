@@ -1,17 +1,43 @@
 import hashlib
 import logging
+import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Protocol, TypeVar
 
 import numpy as np
 import pandas as pd
 
 logger = logging.getLogger(__name__)
 
+T = TypeVar("T")
+
 
 class MarketDataError(RuntimeError):
     """Raised when market data cannot be retrieved in a usable form."""
+
+
+def with_retries(
+    action: Callable[[], T],
+    attempts: int,
+    base_delay: float,
+    sleep: Callable[[float], None] = time.sleep,
+) -> T:
+    """Run ction, retrying MarketDataError with exponential backoff (base, 2x base, ...)."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return action()
+        except MarketDataError as exc:
+            if attempt == attempts:
+                raise
+            delay = base_delay * 2 ** (attempt - 1)
+            logger.warning(
+                "market data attempt %d/%d failed (%s); retrying in %.1fs",
+                attempt, attempts, exc, delay,
+            )
+            sleep(delay)
+    raise AssertionError("unreachable")
 
 
 @dataclass
@@ -57,10 +83,18 @@ def _headline_titles(news: object, limit: int = 15) -> list[str]:
 class YahooProvider:
     name = "yahoo"
 
-    def __init__(self, workers: int = 8) -> None:
+    def __init__(self, workers: int = 8, attempts: int = 3, retry_delay: float = 2.0) -> None:
         self._workers = workers
+        self._attempts = attempts
+        self._retry_delay = retry_delay
 
     def prices(self, tickers: list[str], days: int) -> pd.DataFrame:
+        return with_retries(
+            lambda: self._download(tickers, days), self._attempts, self._retry_delay
+        )
+
+    @staticmethod
+    def _download(tickers: list[str], days: int) -> pd.DataFrame:
         import yfinance as yf
 
         try:

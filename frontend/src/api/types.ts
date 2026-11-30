@@ -99,6 +99,8 @@ export interface PortfolioRecommendation {
   country: Country
   currency: string
   dataSource: string
+  generatedAt: string
+  stale: boolean
   universeSize: number
   holdings: Holding[]
   metrics: PortfolioMetrics
@@ -139,6 +141,8 @@ export interface StockDetail extends StockExplanation {
   country: Country
   currency: string
   dataSource: string
+  generatedAt: string
+  stale: boolean
   universeSize: number
   disclaimer: string
   priceHistory: PricePoint[]

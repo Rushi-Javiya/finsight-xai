@@ -106,6 +106,8 @@ export const portfolioFixture: PortfolioRecommendation = {
   country: 'US',
   currency: 'USD',
   dataSource: 'yahoo',
+  generatedAt: '2026-11-22T10:15:00Z',
+  stale: false,
   universeSize: 20,
   holdings: [nvda, jpm, meta],
   metrics: {
@@ -199,6 +201,8 @@ export const stockDetailFixture: StockDetail = {
   country: 'US',
   currency: 'USD',
   dataSource: 'yahoo',
+  generatedAt: '2026-11-22T10:15:00Z',
+  stale: false,
   universeSize: 20,
   disclaimer: 'Educational use only.',
   priceHistory: [

@@ -126,6 +126,8 @@ Most recent advice requests (newest first). No income or other personal figures 
   "country": "US",
   "currency": "USD",
   "dataSource": "yahoo",
+  "generatedAt": "2026-11-20T21:05:00Z",
+  "stale": false,
   "universeSize": 20,
   "holdings": [
     {
@@ -199,13 +201,16 @@ Key semantics:
   the model is inactive.
 * `model` may be `null` when there was not enough history to train.
 * `maxDrawdown` is negative.
+* `generatedAt` is when the market snapshot was built. `stale = true` means refreshing market
+  data failed and the last good snapshot (at most 24 hours old) is being served; show this to
+  the user.
 
 ## `StockDetail`
 
 Same fields as a holding (`ticker`, `name`, `sector`, `rank`, `score`, `price`, `annualReturn`,
 `volatility`, `maxDrawdown`, `factors`, `mlDrivers`, `explanation`, `dataQualityNotes`) without
 `weight`/`allocationAmount`, plus `asOf`, `riskLevel`, `country`, `currency`, `dataSource`,
-`universeSize`, `disclaimer` and `priceHistory: [{ "date": "2026-11-20", "close": 180.12 }]`.
+`universeSize`, `generatedAt`, `stale`, `disclaimer` and `priceHistory: [{ "date": "2026-11-20", "close": 180.12 }]`.
 
 ## ML service (internal)
 

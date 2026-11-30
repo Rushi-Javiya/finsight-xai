@@ -57,6 +57,8 @@ class MlServiceClientTest {
         assertThat(result.holdings().get(0).factors().get(1).imputed()).isTrue();
         assertThat(result.holdings().get(0).factors().get(1).rawValue()).isNull();
         assertThat(result.model().active()).isFalse();
+        assertThat(result.stale()).isTrue();
+        assertThat(result.generatedAt()).isEqualTo(java.time.Instant.parse("2026-11-22T10:15:00Z"));
         assertThat(result.metrics().sharpeRatio()).isEqualTo(0.071);
         server.verify();
     }

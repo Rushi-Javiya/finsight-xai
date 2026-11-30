@@ -12,6 +12,8 @@ public record StockDetail(
         String country,
         String currency,
         String dataSource,
+        Instant generatedAt,
+        boolean stale,
         int universeSize,
         String ticker,
         String name,

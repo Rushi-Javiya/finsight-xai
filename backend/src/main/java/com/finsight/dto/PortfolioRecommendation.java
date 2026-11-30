@@ -11,6 +11,8 @@ public record PortfolioRecommendation(
         String country,
         String currency,
         String dataSource,
+        Instant generatedAt,
+        boolean stale,
         int universeSize,
         List<Holding> holdings,
         Metrics metrics,
